@@ -7,10 +7,6 @@ on:
         description: "How many minutes to run"
         default: "180"
         required: false
-  schedule:
-    # UTC, no daylight saving. Albuquerque = UTC-6 (MDT summer) / UTC-7 (MST winter).
-    # 15:30 UTC = 9:30am MDT / 8:30am MST on Sundays. Adjust to start before service.
-    - cron: "30 15 * * 0"
 
 jobs:
   relay:
