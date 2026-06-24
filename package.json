@@ -1,0 +1,15 @@
+{
+  "name": "breeze-relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Relays Breeze live captions to the Sandia projection app via Supabase Realtime.",
+  "scripts": {
+    "start": "node relay.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "playwright": "^1.47.0",
+    "ws": "^8.18.0"
+  }
+}
