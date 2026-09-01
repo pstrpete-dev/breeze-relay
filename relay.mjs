@@ -21,8 +21,11 @@ const SUPABASE_URL = "https://lxbmytieyudnzpdlpzdm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_eajZx0z333Evu2UXmFiTnw_LlpmeUwG";
 const CHANNEL = "sandia-translate";
 const SUBDOMAIN = "abqnaz";
-const LANGS = ["es", "sw", "fr", "ar"]; // target languages to relay
-const INCLUDE_SOURCE = true; // also relay the spoken English (as "en")
+// Languages to relay — each read from its OWN /client/<code> page. English is now a REAL translation lane
+// (read from /client/en), NOT an echo of the spoken source. So when the pastor speaks SWAHILI (with English
+// enabled as a reading language + Breeze's spoken language set to Swahili), the "en" lane shows the English
+// TRANSLATION. When English is the spoken language, /client/en shows the English transcript (fallback below).
+const LANGS = ["en", "es", "sw", "fr", "ar"];
 const POLL_MS = 300;
 const RUN_MINUTES = Number(process.env.RUN_MINUTES || 180); // how long to stay up
 // ──────────────────────────────────────────────────────────────────────────────
@@ -43,13 +46,17 @@ const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-sh
 const ctx = await browser.newContext();
 const pages = {};
 for (const code of LANGS) {
-  const p = await ctx.newPage();
-  await p.goto(`https://${SUBDOMAIN}.breezetranslate.com/client/${code}`, {
-    waitUntil: "domcontentloaded",
-    timeout: 60000,
-  });
-  pages[code] = p;
-  log("opened", code);
+  try {
+    const p = await ctx.newPage();
+    await p.goto(`https://${SUBDOMAIN}.breezetranslate.com/client/${code}`, {
+      waitUntil: "domcontentloaded",
+      timeout: 60000,
+    });
+    pages[code] = p;
+    log("opened", code);
+  } catch (e) {
+    log("open failed", code, String(e).slice(0, 100));   // one bad language must not take down the whole relay
+  }
 }
 
 const last = {};
@@ -76,13 +83,16 @@ async function readPage(p) {
 log(`relaying for ${RUN_MINUTES} min…`);
 const deadline = Date.now() + RUN_MINUTES * 60 * 1000;
 while (Date.now() < deadline) {
-  let gotSource = false;
   for (const code of LANGS) {
+    const p = pages[code];
+    if (!p) continue;
     try {
-      const v = await readPage(pages[code]);
+      const v = await readPage(p);
       if (!v) continue;
-      if (v.tgt) send(code, v.tgt);
-      if (INCLUDE_SOURCE && !gotSource && v.src) { gotSource = true; send("en", v.src); }
+      // The English page shows a translation (font-bold) when another language is spoken; when English IS the
+      // spoken language it may only carry the transcript (text-sm) — fall back to that so English is never blank.
+      const text = code === "en" ? (v.tgt || v.src) : v.tgt;
+      if (text) send(code, text);
     } catch (e) {
       log("read error", code, String(e).slice(0, 80));
     }
