@@ -1,4 +1,6 @@
 name: Breeze caption relay
+# The run name carries the caption channel, so a church's "Start" only stops that church's earlier relay.
+run-name: relay ${{ github.event.inputs.channel || 'sandia-translate' }}
 
 on:
   workflow_dispatch:
@@ -6,6 +8,18 @@ on:
       minutes:
         description: "How many minutes to run"
         default: "180"
+        required: false
+      subdomain:
+        description: "Breeze address (the part before .breezetranslate.com); blank = Sandia's"
+        default: ""
+        required: false
+      channel:
+        description: "Caption channel in the projection app; blank = Sandia's"
+        default: ""
+        required: false
+      langs:
+        description: "Languages to relay, comma-separated (blank = en,es,sw,fr,ar)"
+        default: ""
         required: false
 
 jobs:
@@ -23,3 +37,6 @@ jobs:
         run: node relay.mjs
         env:
           RUN_MINUTES: ${{ github.event.inputs.minutes || '180' }}
+          BREEZE_SUBDOMAIN: ${{ github.event.inputs.subdomain }}
+          CAPTION_CHANNEL: ${{ github.event.inputs.channel }}
+          RELAY_LANGS: ${{ github.event.inputs.langs }}
