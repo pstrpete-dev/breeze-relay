@@ -19,13 +19,17 @@ if (!globalThis.WebSocket) globalThis.WebSocket = WebSocket;
 // ── config ──────────────────────────────────────────────────────────────────
 const SUPABASE_URL = "https://lxbmytieyudnzpdlpzdm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_eajZx0z333Evu2UXmFiTnw_LlpmeUwG";
-const CHANNEL = "sandia-translate";
-const SUBDOMAIN = "abqnaz";
+// Which church: set by the workflow inputs when a WRC church starts its relay (wrc-breeze function); with no
+// inputs (Sandia's "Start relay" button / Actions → Run workflow) it's Sandia's Breeze + channel, as before.
+const CHANNEL = /^[a-z0-9-]{3,60}$/.test(process.env.CAPTION_CHANNEL || "") ? process.env.CAPTION_CHANNEL : "sandia-translate";
+const SUBDOMAIN = /^[a-z0-9][a-z0-9-]{0,40}$/.test(process.env.BREEZE_SUBDOMAIN || "") ? process.env.BREEZE_SUBDOMAIN : "abqnaz";
 // Languages to relay — each read from its OWN /client/<code> page. English is now a REAL translation lane
 // (read from /client/en), NOT an echo of the spoken source. So when the pastor speaks SWAHILI (with English
 // enabled as a reading language + Breeze's spoken language set to Swahili), the "en" lane shows the English
 // TRANSLATION. When English is the spoken language, /client/en shows the English transcript (fallback below).
-const LANGS = ["en", "es", "sw", "fr", "ar"];
+const ALL_LANGS = ["en", "es", "sw", "fr", "ar"];
+const LANGS = (process.env.RELAY_LANGS || "").split(",").map((x) => x.trim()).filter((x) => ALL_LANGS.includes(x));
+if (!LANGS.length) LANGS.push(...ALL_LANGS);
 const POLL_MS = 300;
 const RUN_MINUTES = Number(process.env.RUN_MINUTES || 180); // how long to stay up
 // ──────────────────────────────────────────────────────────────────────────────
